@@ -162,6 +162,27 @@
     var queuedLines = [];   // lines submitted before Java asked for one
     var waiting = null;     // resolves the pending readLine() call
 
+    // Play milestones: the page announces how far a visit got, and arcade counts it without
+    // saying who. All but the first come from what Interakt prints when a command worked.
+    var MILESTONES = [
+      ["world-made", ["Actor created.", "World created.", "Test data has been generated."]],
+      ["time-passed", ["Forcing time elapse."]],
+      ["looked-closer", ["=== Relations ===", "Created: "]]
+    ];
+    var announced = {};
+
+    function reached(id) {
+      if (announced[id]) {
+        return;
+      }
+      announced[id] = true;
+      try {
+        window.dispatchEvent(new CustomEvent("arcade:reached", { detail: id }));
+      } catch (error) {
+        // a lost count is acceptable; a stopped console is not
+      }
+    }
+
     function append(text) {
       if (!loaded) {
         terminal.textContent = "";
@@ -188,10 +209,18 @@
 
     async function Java_BrowserMain_write(lib, text) {
       append(text);
+      MILESTONES.forEach(function (milestone) {
+        if (milestone[1].some(function (said) { return text.indexOf(said) !== -1; })) {
+          reached(milestone[0]);
+        }
+      });
     }
 
     function submit(line) {
       append("> " + line + "\n");
+      if (line.trim()) {
+        reached("first-command");
+      }
       if (waiting) {
         var resolve = waiting;
         waiting = null;
