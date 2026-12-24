@@ -136,10 +136,8 @@ public class Interakt extends PonderApplication {
 
             getCommandService().addCommand(label);
 
-            boolean success = onCommand(user, label, args);
-            if (!success) {
-                logger.logInfo("Something went wrong processing the " + label + " command.");
-            }
+            // A command that is turned down has already said why.
+            onCommand(user, label, args);
         }
     }
 
